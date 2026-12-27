@@ -1,19 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { filterQuestions, buildSchedule, validDriveUrl, questions } from "@/lib/study-data";
+import {
+  filterQuestions,
+  buildSchedule,
+  validDriveUrl,
+  questions,
+  subjectKnowledge,
+} from "@/lib/study-data";
 describe("Questões por cargo e assunto", () => {
   it("filtra exclusivamente pelo cargo e assunto escolhidos", () => {
     const filtered = filterQuestions("analista", "Direito Tributário");
-    expect(filtered).toHaveLength(3);
+    expect(filtered.length).toBeGreaterThan(3);
     expect(
       filtered.every((q) => q.subject === "Direito Tributário" && q.roles.includes("analista")),
     ).toBe(true);
     expect(filterQuestions("analista", "Auditoria")).toHaveLength(0);
-    expect(filterQuestions("auditor", "Auditoria")).toHaveLength(3);
+    expect(filterQuestions("auditor", "Auditoria").length).toBeGreaterThan(3);
   });
   it("todas as respostas apontam a uma alternativa válida e têm comentários", () => {
     for (const q of questions) {
       expect(q.options[q.answer]).toBeTruthy();
       expect(q.explanation.length).toBeGreaterThan(30);
+    }
+  });
+});
+describe("Conhecimentos gerais e específicos", () => {
+  it("separa as áreas sem misturar disciplinas e respeita o cargo", () => {
+    const general = filterQuestions("auditor", "todos", "gerais");
+    const specific = filterQuestions("auditor", "todos", "especificos");
+    expect(general.some((q) => q.subject === "Língua Portuguesa")).toBe(true);
+    expect(general.some((q) => q.subject === "Raciocínio Lógico")).toBe(true);
+    expect(general.every((q) => subjectKnowledge(q.subject) === "gerais")).toBe(true);
+    expect(specific.some((q) => q.subject === "Direito Tributário")).toBe(true);
+    expect(specific.some((q) => q.subject === "Contabilidade Geral")).toBe(true);
+    expect(specific.some((q) => q.subject === "Auditoria")).toBe(true);
+    expect(specific.every((q) => subjectKnowledge(q.subject) === "especificos")).toBe(true);
+    expect(
+      filterQuestions("analista", "todos", "especificos").some((q) => q.subject === "Auditoria"),
+    ).toBe(false);
+    expect(filterQuestions("auditor", "Auditoria", "gerais")).toEqual([]);
+  });
+  it("amplia cada disciplina com questões únicas e comentários", () => {
+    expect(new Set(questions.map((q) => q.id)).size).toBe(questions.length);
+    expect(new Set(questions.map((q) => q.text)).size).toBe(questions.length);
+    for (const subject of new Set(questions.map((q) => q.subject))) {
+      expect(questions.filter((q) => q.subject === subject).length).toBeGreaterThan(3);
     }
   });
 });

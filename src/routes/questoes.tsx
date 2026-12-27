@@ -1,9 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, RotateCcw, Target, CircleX } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  RotateCcw,
+  Target,
+  CircleX,
+  BookOpen,
+  GraduationCap,
+  Lightbulb,
+  ShieldCheck,
+  MessageSquareText,
+} from "lucide-react";
 import { z } from "zod";
 import { RolePicker, useStudy } from "@/components/study/store";
-import { PageHeading } from "@/components/study/layout";
 import {
   Select,
   SelectTrigger,
@@ -11,50 +22,141 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { filterQuestions, roleSubjects, metadata } from "@/lib/study-data";
+import { filterQuestions, roleSubjects, metadata, subjectKnowledge } from "@/lib/study-data";
 export const Route = createFileRoute("/questoes")({
-  validateSearch: z.object({ assunto: z.string().optional(), modo: z.string().optional() }),
+  validateSearch: z.object({
+    assunto: z.string().optional(),
+    modo: z.string().optional(),
+    area: z.string().optional(),
+    pagina: z.number().optional(),
+  }),
   head: () =>
     metadata(
-      "Questões",
-      "Pratique questões autorais por cargo e assunto, com correção comentada e progresso no navegador.",
+      "Questões comentadas",
+      "Pratique conhecimentos gerais e específicos por cargo e assunto, com comentários explicativos e progresso salvo no navegador.",
     ),
   component: Questions,
 });
 function Questions() {
   const { state, update, ready } = useStudy();
-  const { assunto, modo } = Route.useSearch();
+  const { assunto, modo, area, pagina } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [choices, setChoices] = useState<Record<string, number>>({});
-  const topics = roleSubjects(state.role);
+  const knowledge = area === "especificos" ? "especificos" : "gerais";
+  const topics = roleSubjects(state.role).filter((t) => subjectKnowledge(t) === knowledge);
   const subject = assunto && topics.includes(assunto) ? assunto : "todos";
-  const all = filterQuestions(state.role, subject);
-  const list = modo === "pendentes" ? all.filter((q) => state.answers[q.id] === undefined) : all;
+  const all = filterQuestions(state.role, subject, knowledge);
+  const list =
+    modo === "pendentes"
+      ? all.filter((q) => state.answers[q.id] === undefined)
+      : modo === "incorretas"
+        ? all.filter((q) => state.answers[q.id] !== undefined && state.answers[q.id] !== q.answer)
+        : all;
   const answered = all.filter((q) => state.answers[q.id] !== undefined);
   const correct = answered.filter((q) => state.answers[q.id] === q.answer).length;
+  const page = Math.max(
+    1,
+    Math.min(
+      Math.max(1, Math.ceil(list.length / 6)),
+      Number.isFinite(pagina) ? Math.floor(pagina ?? 1) : 1,
+    ),
+  );
+  const shown = list.slice((page - 1) * 6, page * 6);
   return (
-    <main className="container inner-page">
-      <PageHeading
-        eyebrow="PRATIQUE E EVOLUA"
-        title="Banco de questões"
-        description="Uma questão de cada vez. Teste seus conhecimentos e aprenda com os comentários."
-      />
+    <main className="container inner-page questions-page">
+      <section className="questions-intro">
+        <div>
+          <span className="questions-eyebrow">
+            <GraduationCap size={16} />
+            APRENDER. PRATICAR. CONQUISTAR.
+          </span>
+          <h1>
+            Questões <span>comentadas</span>
+          </h1>
+          <p>
+            Mais do que acertar: entenda o raciocínio e transforme cada resposta em aprendizado.
+          </p>
+          <div className="intro-tags">
+            <span>
+              <MessageSquareText size={14} />
+              Correção explicativa
+            </span>
+            <span>
+              <ShieldCheck size={14} />
+              Progresso no navegador
+            </span>
+          </div>
+        </div>
+        <div className="intro-art" aria-hidden="true">
+          <BookOpen />
+          <span>
+            <CheckCircle2 />
+          </span>
+        </div>
+      </section>
       <RolePicker />
-      <div className="stats-grid">
+      <div className="knowledge-tabs" role="group" aria-label="Área de conhecimento">
+        {(
+          [
+            {
+              value: "gerais",
+              title: "Conhecimentos gerais",
+              text: "Fortaleça sua base",
+              Icon: BookOpen,
+            },
+            {
+              value: "especificos",
+              title: "Conhecimentos específicos",
+              text: "Aprofunde sua preparação",
+              Icon: GraduationCap,
+            },
+          ] as const
+        ).map(({ value, title, text, Icon }) => (
+          <button
+            key={value}
+            className={`knowledge-tab ${value} ${knowledge === value ? "active" : ""}`}
+            aria-pressed={knowledge === value}
+            onClick={() =>
+              navigate({
+                to: ".",
+                search: (prev) => ({ ...prev, area: value, assunto: undefined, pagina: undefined }),
+              })
+            }
+          >
+            <span className="knowledge-icon">
+              <Icon size={24} />
+            </span>
+            <span>
+              <strong>{title}</strong>
+              <small>{text}</small>
+            </span>
+            <span className="knowledge-check">
+              {knowledge === value && <CheckCircle2 size={20} />}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="practice-summary">
         <div>
-          <ListStat label="Questões disponíveis" value={all.length} />
+          <Target size={23} />
+          <span>
+            <small>SEU APROVEITAMENTO</small>
+            <strong>
+              {answered.length
+                ? `${Math.round((correct / answered.length) * 100)}% de acertos`
+                : "Comece no seu ritmo"}
+            </strong>
+          </span>
         </div>
         <div>
-          <ListStat label="Respondidas" value={answered.length} />
-        </div>
-        <div>
-          <ListStat
-            label="Aproveitamento"
-            value={`${answered.length ? Math.round((correct / answered.length) * 100) : 0}%`}
-          />
+          <Lightbulb size={23} />
+          <span>
+            <small>APRENDA COM CADA RESPOSTA</small>
+            <strong>Comentários após a correção</strong>
+          </span>
         </div>
       </div>
-      <div className="filter-panel">
+      <div className="filter-panel question-filters">
         <div className="filter-field">
           <label id="subject-label">Assunto</label>
           <Select
@@ -62,7 +164,11 @@ function Questions() {
             onValueChange={(v) =>
               navigate({
                 to: ".",
-                search: (prev) => ({ ...prev, assunto: v === "todos" ? undefined : v }),
+                search: (prev) => ({
+                  ...prev,
+                  assunto: v === "todos" ? undefined : v,
+                  pagina: undefined,
+                }),
               })
             }
           >
@@ -80,13 +186,19 @@ function Questions() {
           </Select>
         </div>
         <div className="filter-field">
-          <label id="status-label">Exibir questões</label>
+          <label id="status-label">O que você quer praticar?</label>
           <Select
-            value={modo === "pendentes" ? "pendentes" : "todas"}
+            value={
+              modo === "pendentes" ? "pendentes" : modo === "incorretas" ? "incorretas" : "todas"
+            }
             onValueChange={(v) =>
               navigate({
                 to: ".",
-                search: (prev) => ({ ...prev, modo: v === "todas" ? undefined : v }),
+                search: (prev) => ({
+                  ...prev,
+                  modo: v === "todas" ? undefined : v,
+                  pagina: undefined,
+                }),
               })
             }
           >
@@ -96,39 +208,36 @@ function Questions() {
             <SelectContent>
               <SelectItem value="todas">Todas as questões</SelectItem>
               <SelectItem value="pendentes">Não respondidas</SelectItem>
+              <SelectItem value="incorretas">Revisar meus erros</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <span className="filter-count">{list.length} questões encontradas</span>
       </div>
       <p className="content-disclaimer">
-        Questões autorais para prática, não retiradas de provas oficiais. O conteúdo não representa
-        um edital de 2027.
+        Questões autorais de prática. A divisão por conhecimentos é uma organização de estudo, não a
+        classificação de um edital de 2027.
       </p>
       <div className="question-list">
-        {list.map((q, index) => {
+        {shown.map((q) => {
           const saved = state.answers[q.id];
           const chosen = choices[q.id];
           const done = saved !== undefined;
           return (
-            <article className="question-card" key={q.id}>
+            <article className={`question-card question-professional ${knowledge}`} key={q.id}>
               <div className="question-top">
-                <span className="question-number">
-                  QUESTÃO {String(index + 1).padStart(2, "0")}
+                <span className="question-area">
+                  <span />
+                  {knowledge === "gerais" ? "CONHECIMENTOS GERAIS" : "CONHECIMENTOS ESPECÍFICOS"}
                 </span>
                 <span className="subject-badge">{q.subject}</span>
-                {done && (
-                  <span className={`answer-status ${saved === q.answer ? "success" : "failure"}`}>
-                    {saved === q.answer ? "Correta" : "Incorreta"}
-                  </span>
-                )}
+                <span
+                  className={`answer-status ${done ? (saved === q.answer ? "success" : "failure") : "pending"}`}
+                >
+                  {done ? (saved === q.answer ? "Correta" : "Revisar") : "Para praticar"}
+                </span>
               </div>
               <h2>{q.text}</h2>
-              <div
-                className="answer-options"
-                role="group"
-                aria-label={`Alternativas da questão ${index + 1}`}
-              >
+              <div className="answer-options" role="group" aria-label={`Alternativas: ${q.text}`}>
                 {q.options.map((option, i) => (
                   <button
                     key={option}
@@ -144,39 +253,60 @@ function Questions() {
                 ))}
               </div>
               {done ? (
-                <div
-                  className={`answer-explanation ${saved === q.answer ? "success" : "failure"}`}
-                  role="status"
+                <section
+                  className={`commented-answer ${saved === q.answer ? "success" : "failure"}`}
+                  aria-label="Comentário da questão"
                 >
-                  <strong>
-                    {saved === q.answer ? <CheckCircle2 size={20} /> : <CircleX size={20} />}{" "}
-                    {saved === q.answer
-                      ? "Muito bem! Resposta correta."
-                      : `Vamos aprender! Resposta correta: ${String.fromCharCode(65 + q.answer)}.`}
-                  </strong>
-                  <p>{q.explanation}</p>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      update((s) => {
-                        const a = { ...s.answers };
-                        delete a[q.id];
-                        return { ...s, answers: a };
-                      });
-                      setChoices((c) => {
-                        const a = { ...c };
-                        delete a[q.id];
-                        return a;
-                      });
-                    }}
-                  >
-                    <RotateCcw size={15} />
-                    Refazer questão
-                  </button>
-                </div>
+                  <div className="correction-result" role="status">
+                    {saved === q.answer ? <CheckCircle2 size={21} /> : <CircleX size={21} />}
+                    <div>
+                      <strong>
+                        {saved === q.answer
+                          ? "Muito bem! Resposta correta."
+                          : "Um erro também ensina. Vamos revisar?"}
+                      </strong>
+                      <span>Gabarito: alternativa {String.fromCharCode(65 + q.answer)}</span>
+                    </div>
+                  </div>
+                  <div className="comment-body">
+                    <h3>
+                      <MessageSquareText size={18} />
+                      Comentário da questão
+                    </h3>
+                    <p>{q.explanation}</p>
+                    <div className="comment-tip">
+                      <Lightbulb size={16} />
+                      <span>
+                        Antes de avançar, releia o comentário e identifique o conceito que resolveu
+                        a questão.
+                      </span>
+                    </div>
+                    <button
+                      className="text-button"
+                      onClick={() => {
+                        update((s) => {
+                          const a = { ...s.answers };
+                          delete a[q.id];
+                          return { ...s, answers: a };
+                        });
+                        setChoices((c) => {
+                          const a = { ...c };
+                          delete a[q.id];
+                          return a;
+                        });
+                      }}
+                    >
+                      <RotateCcw size={15} />
+                      Refazer questão
+                    </button>
+                  </div>
+                </section>
               ) : (
                 <div className="question-actions">
-                  <span>Selecione uma alternativa para responder.</span>
+                  <span>
+                    <MessageSquareText size={15} />
+                    Responda para ver o gabarito e o comentário.
+                  </span>
                   <button
                     className="button button-navy"
                     disabled={chosen === undefined || !ready}
@@ -197,24 +327,58 @@ function Questions() {
       {!list.length && (
         <div className="empty-state">
           <Target size={42} />
-          <h2>Todas as questões deste filtro foram respondidas!</h2>
-          <p>Escolha outro assunto ou revise as questões já respondidas.</p>
+          <h2>
+            {modo === "incorretas"
+              ? "Nenhum erro para revisar por aqui"
+              : modo === "pendentes"
+                ? "Você concluiu as questões deste filtro!"
+                : "Nenhuma questão neste filtro"}
+          </h2>
+          <p>
+            {modo === "incorretas"
+              ? "Continue praticando ou explore outro assunto."
+              : "Escolha outro assunto ou revise as questões já respondidas."}
+          </p>
           <button
             className="button button-navy"
-            onClick={() => navigate({ to: ".", search: (prev) => ({ ...prev, modo: undefined }) })}
+            onClick={() =>
+              navigate({
+                to: ".",
+                search: (prev) => ({ ...prev, modo: undefined, pagina: undefined }),
+              })
+            }
           >
-            Revisar questões
+            Ver todas deste assunto
           </button>
         </div>
       )}
+      {list.length > 6 && (
+        <nav className="question-pagination" aria-label="Navegação entre questões">
+          <button
+            className="button button-outline"
+            disabled={page === 1}
+            onClick={() => {
+              navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page - 1 }) });
+              document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
+            }}
+          >
+            <ArrowLeft size={17} />
+            Anteriores
+          </button>
+          <span>Continue no seu ritmo</span>
+          <button
+            className="button button-navy"
+            disabled={page * 6 >= list.length}
+            onClick={() => {
+              navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page + 1 }) });
+              document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
+            }}
+          >
+            Próximas
+            <ArrowRight size={17} />
+          </button>
+        </nav>
+      )}
     </main>
-  );
-}
-function ListStat({ label, value }: { label: string; value: number | string }) {
-  return (
-    <>
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </>
   );
 }

@@ -1,3 +1,4 @@
+import { expandedQuestions } from "./question-expansion";
 export type Role = "analista" | "auditor";
 export const roleNames: Record<Role, string> = {
   analista: "Analista-Tributário",
@@ -307,10 +308,20 @@ export const questions: Question[] = [
     explanation:
       "A NBC TA 240 atribui à administração e aos responsáveis pela governança a responsabilidade primária pela prevenção e detecção de fraude. O auditor tem responsabilidades próprias na obtenção de segurança razoável.",
   },
+  ...expandedQuestions,
 ];
-export function filterQuestions(role: Role, subject = "todos") {
+export type Knowledge = "gerais" | "especificos";
+export function subjectKnowledge(subject: string): Knowledge {
+  return ["Direito Tributário", "Contabilidade Geral", "Auditoria"].includes(subject)
+    ? "especificos"
+    : "gerais";
+}
+export function filterQuestions(role: Role, subject = "todos", knowledge?: Knowledge) {
   return questions.filter(
-    (q) => q.roles.includes(role) && (subject === "todos" || q.subject === subject),
+    (q) =>
+      q.roles.includes(role) &&
+      (subject === "todos" || q.subject === subject) &&
+      (!knowledge || subjectKnowledge(q.subject) === knowledge),
   );
 }
 export function roleSubjects(role: Role) {

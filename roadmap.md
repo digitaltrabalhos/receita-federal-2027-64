@@ -1,6 +1,5 @@
 # Tarefas
-- [x] Página inicial fiel à referência e foto original.
-- [x] Questões por cargo e assunto, correção comentada e progresso local.
-- [x] Cronograma configurável por cargo com conclusão de atividades.
-- [x] Materiais com cadastro e abertura de links válidos do Drive.
-- [x] Verificação de funcionamento, versão móvel e testes.
+- [x] Refinar o visual da seção Questões sem exibir totais.
+- [x] Separar conhecimentos gerais e específicos com filtros por cargo e assunto.
+- [x] Ampliar questões autorais com comentários explicativos.
+- [x] Verificar filtros, correção, progresso local e versão móvel.
