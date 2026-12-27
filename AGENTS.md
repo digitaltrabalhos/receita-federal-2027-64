@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Study platform architecture
+- Use TanStack file routes and a shared StudyProvider for browser-only study state; the user explicitly requires no account or server persistence.
+- Keep original educational questions and pure schedule/filter helpers in src/lib/study-data.ts; tests belong in src/test, outside route discovery.
+- Validate versioned local storage before restoring it and surface storage failures; never silently promise persistence when unavailable.
