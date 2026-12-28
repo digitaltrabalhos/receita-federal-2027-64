@@ -2299,3 +2299,52 @@ input {
     font-size: 15px;
   }
 }
+
+
+/* Barra de progresso do treino de questões. */
+.session-progress-panel {
+  margin: 20px 0 14px;
+  padding: 16px 19px;
+  border: 1px solid color-mix(in oklab, var(--learning-blue) 17%, var(--border));
+  border-radius: 13px;
+  background: linear-gradient(110deg, var(--card), var(--learning-blue-soft));
+  box-shadow: 0 8px 22px oklch(0.22 0.04 255 / 0.045);
+}
+.session-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.session-progress-copy strong {
+  color: var(--learning-blue);
+  font-size: 15px;
+}
+.session-progress-track {
+  height: 9px;
+  overflow: hidden;
+  margin-top: 12px;
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--learning-blue) 12%, var(--border));
+}
+.session-progress-track > span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--learning-blue), var(--gold));
+  transition: width .25s ease;
+}
+@media (max-width: 760px) {
+  .session-progress-panel {
+    padding: 14px;
+  }
+  .session-progress-copy {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+  }
+}
