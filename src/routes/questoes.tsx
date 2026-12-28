@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { RolePicker, useStudy } from "@/components/study/store";
+import { PracticeGate } from "@/components/study/practice-gate";
 import {
   Select,
   SelectTrigger,
@@ -22,7 +23,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { filterQuestions, roleSubjects, metadata, subjectKnowledge } from "@/lib/study-data";
+import { filterQuestions, roleQuestionSubjects, metadata, questionNotice } from "@/lib/study-data";
 export const Route = createFileRoute("/questoes")({
   validateSearch: z.object({
     assunto: z.string().optional(),
@@ -43,7 +44,7 @@ function Questions() {
   const navigate = Route.useNavigate();
   const [choices, setChoices] = useState<Record<string, number>>({});
   const knowledge = area === "especificos" ? "especificos" : "gerais";
-  const topics = roleSubjects(state.role).filter((t) => subjectKnowledge(t) === knowledge);
+  const topics = roleQuestionSubjects(state.role, knowledge);
   const subject = assunto && topics.includes(assunto) ? assunto : "todos";
   const all = filterQuestions(state.role, subject, knowledge);
   const list =
@@ -214,171 +215,183 @@ function Questions() {
         </div>
       </div>
       <p className="content-disclaimer">
-        Questões autorais de prática. A divisão por conhecimentos é uma organização de estudo, não a
-        classificação de um edital de 2027.
+        Disciplinas conforme o{" "}
+        <a href={questionNotice.url} target="_blank" rel="noopener noreferrer">
+          {questionNotice.title}
+        </a>
+        . Conhecimentos gerais correspondem aos conhecimentos básicos do edital. Questões autorais
+        de prática, não questões oficiais. O banco está em ampliação e ainda não cobre todas as
+        disciplinas do edital.
       </p>
-      <div className="question-list">
-        {shown.map((q) => {
-          const saved = state.answers[q.id];
-          const chosen = choices[q.id];
-          const done = saved !== undefined;
-          return (
-            <article className={`question-card question-professional ${knowledge}`} key={q.id}>
-              <div className="question-top">
-                <span className="question-area">
-                  <span />
-                  {knowledge === "gerais" ? "CONHECIMENTOS GERAIS" : "CONHECIMENTOS ESPECÍFICOS"}
-                </span>
-                <span className="subject-badge">{q.subject}</span>
-                <span
-                  className={`answer-status ${done ? (saved === q.answer ? "success" : "failure") : "pending"}`}
-                >
-                  {done ? (saved === q.answer ? "Correta" : "Revisar") : "Para praticar"}
-                </span>
-              </div>
-              <h2>{q.text}</h2>
-              <div className="answer-options" role="group" aria-label={`Alternativas: ${q.text}`}>
-                {q.options.map((option, i) => (
-                  <button
-                    key={option}
-                    disabled={done || !ready}
-                    aria-pressed={(done ? saved : chosen) === i}
-                    className={`answer-option ${(done ? saved : chosen) === i ? "chosen" : ""} ${done && i === q.answer ? "correct" : ""} ${done && saved === i && saved !== q.answer ? "incorrect" : ""}`}
-                    onClick={() => setChoices((c) => ({ ...c, [q.id]: i }))}
+      <PracticeGate
+        key={JSON.stringify([state.role, knowledge, subject, modo ?? "todas"])}
+        ready={ready}
+      >
+        <div className="question-list">
+          {shown.map((q) => {
+            const saved = state.answers[q.id];
+            const chosen = choices[q.id];
+            const done = saved !== undefined;
+            return (
+              <article className={`question-card question-professional ${knowledge}`} key={q.id}>
+                <div className="question-top">
+                  <span className="question-area">
+                    <span />
+                    {knowledge === "gerais" ? "CONHECIMENTOS GERAIS" : "CONHECIMENTOS ESPECÍFICOS"}
+                  </span>
+                  <span className="subject-badge">{q.subject}</span>
+                  <span
+                    className={`answer-status ${done ? (saved === q.answer ? "success" : "failure") : "pending"}`}
                   >
-                    <span className="option-letter">{String.fromCharCode(65 + i)}</span>
-                    <span>{option}</span>
-                    {done && i === q.answer && <CheckCircle2 size={20} />}
-                  </button>
-                ))}
-              </div>
-              {done ? (
-                <section
-                  className={`commented-answer ${saved === q.answer ? "success" : "failure"}`}
-                  aria-label="Comentário da questão"
-                >
-                  <div className="correction-result" role="status">
-                    {saved === q.answer ? <CheckCircle2 size={21} /> : <CircleX size={21} />}
-                    <div>
-                      <strong>
-                        {saved === q.answer
-                          ? "Muito bem! Resposta correta."
-                          : "Um erro também ensina. Vamos revisar?"}
-                      </strong>
-                      <span>Gabarito: alternativa {String.fromCharCode(65 + q.answer)}</span>
-                    </div>
-                  </div>
-                  <div className="comment-body">
-                    <h3>
-                      <MessageSquareText size={18} />
-                      Comentário da questão
-                    </h3>
-                    <p>{q.explanation}</p>
-                    <div className="comment-tip">
-                      <Lightbulb size={16} />
-                      <span>
-                        Antes de avançar, releia o comentário e identifique o conceito que resolveu
-                        a questão.
-                      </span>
-                    </div>
+                    {done ? (saved === q.answer ? "Correta" : "Revisar") : "Para praticar"}
+                  </span>
+                </div>
+                <h2>{q.text}</h2>
+                <div className="answer-options" role="group" aria-label={`Alternativas: ${q.text}`}>
+                  {q.options.map((option, i) => (
                     <button
-                      className="text-button"
+                      key={option}
+                      disabled={done || !ready}
+                      aria-pressed={(done ? saved : chosen) === i}
+                      className={`answer-option ${(done ? saved : chosen) === i ? "chosen" : ""} ${done && i === q.answer ? "correct" : ""} ${done && saved === i && saved !== q.answer ? "incorrect" : ""}`}
+                      onClick={() => setChoices((c) => ({ ...c, [q.id]: i }))}
+                    >
+                      <span className="option-letter">{String.fromCharCode(65 + i)}</span>
+                      <span>{option}</span>
+                      {done && i === q.answer && <CheckCircle2 size={20} />}
+                    </button>
+                  ))}
+                </div>
+                {done ? (
+                  <section
+                    className={`commented-answer ${saved === q.answer ? "success" : "failure"}`}
+                    aria-label="Comentário da questão"
+                  >
+                    <div className="correction-result" role="status">
+                      {saved === q.answer ? <CheckCircle2 size={21} /> : <CircleX size={21} />}
+                      <div>
+                        <strong>
+                          {saved === q.answer
+                            ? "Muito bem! Resposta correta."
+                            : "Um erro também ensina. Vamos revisar?"}
+                        </strong>
+                        <span>Gabarito: alternativa {String.fromCharCode(65 + q.answer)}</span>
+                      </div>
+                    </div>
+                    <div className="comment-body">
+                      <h3>
+                        <MessageSquareText size={18} />
+                        Comentário da questão
+                      </h3>
+                      <p>{q.explanation}</p>
+                      <div className="comment-tip">
+                        <Lightbulb size={16} />
+                        <span>
+                          Antes de avançar, releia o comentário e identifique o conceito que
+                          resolveu a questão.
+                        </span>
+                      </div>
+                      <button
+                        className="text-button"
+                        onClick={() => {
+                          update((s) => {
+                            const a = { ...s.answers };
+                            delete a[q.id];
+                            return { ...s, answers: a };
+                          });
+                          setChoices((c) => {
+                            const a = { ...c };
+                            delete a[q.id];
+                            return a;
+                          });
+                        }}
+                      >
+                        <RotateCcw size={15} />
+                        Refazer questão
+                      </button>
+                    </div>
+                  </section>
+                ) : (
+                  <div className="question-actions">
+                    <span>
+                      <MessageSquareText size={15} />
+                      Responda para ver o gabarito e o comentário.
+                    </span>
+                    <button
+                      className="button button-navy"
+                      disabled={chosen === undefined || !ready}
                       onClick={() => {
-                        update((s) => {
-                          const a = { ...s.answers };
-                          delete a[q.id];
-                          return { ...s, answers: a };
-                        });
-                        setChoices((c) => {
-                          const a = { ...c };
-                          delete a[q.id];
-                          return a;
-                        });
+                        if (chosen !== undefined)
+                          update((s) => ({ ...s, answers: { ...s.answers, [q.id]: chosen } }));
                       }}
                     >
-                      <RotateCcw size={15} />
-                      Refazer questão
+                      Confirmar resposta
+                      <ArrowRight size={17} />
                     </button>
                   </div>
-                </section>
-              ) : (
-                <div className="question-actions">
-                  <span>
-                    <MessageSquareText size={15} />
-                    Responda para ver o gabarito e o comentário.
-                  </span>
-                  <button
-                    className="button button-navy"
-                    disabled={chosen === undefined || !ready}
-                    onClick={() => {
-                      if (chosen !== undefined)
-                        update((s) => ({ ...s, answers: { ...s.answers, [q.id]: chosen } }));
-                    }}
-                  >
-                    Confirmar resposta
-                    <ArrowRight size={17} />
-                  </button>
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {!list.length && (
-        <div className="empty-state">
-          <Target size={42} />
-          <h2>
-            {modo === "incorretas"
-              ? "Nenhum erro para revisar por aqui"
-              : modo === "pendentes"
-                ? "Você concluiu as questões deste filtro!"
-                : "Nenhuma questão neste filtro"}
-          </h2>
-          <p>
-            {modo === "incorretas"
-              ? "Continue praticando ou explore outro assunto."
-              : "Escolha outro assunto ou revise as questões já respondidas."}
-          </p>
-          <button
-            className="button button-navy"
-            onClick={() =>
-              navigate({
-                to: ".",
-                search: (prev) => ({ ...prev, modo: undefined, pagina: undefined }),
-              })
-            }
-          >
-            Ver todas deste assunto
-          </button>
+                )}
+              </article>
+            );
+          })}
         </div>
-      )}
-      {list.length > 6 && (
-        <nav className="question-pagination" aria-label="Navegação entre questões">
-          <button
-            className="button button-outline"
-            disabled={page === 1}
-            onClick={() => {
-              navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page - 1 }) });
-              document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
-            }}
-          >
-            <ArrowLeft size={17} />
-            Anteriores
-          </button>
-          <span>Continue no seu ritmo</span>
-          <button
-            className="button button-navy"
-            disabled={page * 6 >= list.length}
-            onClick={() => {
-              navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page + 1 }) });
-              document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
-            }}
-          >
-            Próximas
-            <ArrowRight size={17} />
-          </button>
-        </nav>
-      )}
+        {!list.length && (
+          <div className="empty-state">
+            <Target size={42} />
+            <h2>
+              {modo === "incorretas"
+                ? "Nenhum erro para revisar por aqui"
+                : modo === "pendentes"
+                  ? "Você concluiu as questões deste filtro!"
+                  : "Ainda não há questões para este assunto"}
+            </h2>
+            <p>
+              {modo === "incorretas"
+                ? "Continue praticando ou explore outro assunto."
+                : modo === "pendentes"
+                  ? "Escolha outro assunto ou revise as questões já respondidas."
+                  : "Esta disciplina faz parte do edital, mas ainda não possui questões cadastradas. Você pode praticar outro assunto."}
+            </p>
+            <button
+              className="button button-navy"
+              onClick={() =>
+                navigate({
+                  to: ".",
+                  search: (prev) => ({ ...prev, modo: undefined, pagina: undefined }),
+                })
+              }
+            >
+              Ver todas deste assunto
+            </button>
+          </div>
+        )}
+        {list.length > 6 && (
+          <nav className="question-pagination" aria-label="Navegação entre questões">
+            <button
+              className="button button-outline"
+              disabled={page === 1}
+              onClick={() => {
+                navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page - 1 }) });
+                document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
+              }}
+            >
+              <ArrowLeft size={17} />
+              Anteriores
+            </button>
+            <span>Continue no seu ritmo</span>
+            <button
+              className="button button-navy"
+              disabled={page * 6 >= list.length}
+              onClick={() => {
+                navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page + 1 }) });
+                document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
+              }}
+            >
+              Próximas
+              <ArrowRight size={17} />
+            </button>
+          </nav>
+        )}
+      </PracticeGate>
     </main>
   );
 }

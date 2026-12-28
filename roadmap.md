@@ -1,5 +1,4 @@
 # Tarefas
-- [x] Refinar o visual da seção Questões sem exibir totais.
-- [x] Separar conhecimentos gerais e específicos com filtros por cargo e assunto.
-- [x] Ampliar questões autorais com comentários explicativos.
-- [x] Verificar filtros, correção, progresso local e versão móvel.
+- [x] Exibir questões somente após o clique no botão e reiniciar ao trocar filtros ou cargo.
+- [x] Alinhar disciplinas da seção Questões ao Edital nº 1/2026 (RFB, 18/12/2026), com fonte oficial.
+- [x] Verificar abertura, filtros, comentários e testes.

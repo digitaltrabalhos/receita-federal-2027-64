@@ -5,13 +5,16 @@ import {
   validDriveUrl,
   questions,
   subjectKnowledge,
+  roleQuestionSubjects,
 } from "@/lib/study-data";
 describe("Questões por cargo e assunto", () => {
   it("filtra exclusivamente pelo cargo e assunto escolhidos", () => {
     const filtered = filterQuestions("analista", "Direito Tributário");
     expect(filtered.length).toBeGreaterThan(3);
     expect(
-      filtered.every((q) => q.subject === "Direito Tributário" && q.roles.includes("analista")),
+      filtered.every(
+        (q) => q.subject === "Direito Tributário e Previdenciário" && q.roles.includes("analista"),
+      ),
     ).toBe(true);
     expect(filterQuestions("analista", "Auditoria")).toHaveLength(0);
     expect(filterQuestions("auditor", "Auditoria").length).toBeGreaterThan(3);
@@ -24,14 +27,58 @@ describe("Questões por cargo e assunto", () => {
   });
 });
 describe("Conhecimentos gerais e específicos", () => {
+  it("oferece as disciplinas oficiais do Edital nº 1/2026 por cargo e área", () => {
+    expect(roleQuestionSubjects("analista", "gerais")).toEqual([
+      "Língua Portuguesa",
+      "Língua Inglesa",
+      "Raciocínio Lógico-Matemático e Estatística",
+      "Direito Constitucional",
+      "Direito Administrativo",
+      "Administração Geral e Pública e Finanças Públicas",
+      "Fluência em Dados",
+    ]);
+    expect(roleQuestionSubjects("analista", "especificos")).toEqual([
+      "Contabilidade Geral",
+      "Direito Tributário e Previdenciário",
+      "Legislação Tributária",
+      "Legislação Aduaneira",
+    ]);
+    expect(roleQuestionSubjects("auditor", "gerais")).toEqual([
+      "Língua Portuguesa",
+      "Língua Inglesa",
+      "Raciocínio Lógico-Matemático e Estatística",
+      "Direito Constitucional",
+      "Direito Administrativo",
+      "Economia e Finanças Públicas",
+      "Administração Geral e Pública",
+      "Fluência em Dados",
+    ]);
+    expect(roleQuestionSubjects("auditor", "especificos")).toEqual([
+      "Contabilidade Geral e Avançada",
+      "Auditoria",
+      "Direito Tributário",
+      "Direito Previdenciário",
+      "Legislação Tributária",
+      "Comércio Internacional",
+      "Legislação Aduaneira",
+    ]);
+    expect(
+      filterQuestions("analista", "Direito Tributário e Previdenciário").length,
+    ).toBeGreaterThan(0);
+    expect(filterQuestions("auditor", "Contabilidade Geral e Avançada").length).toBeGreaterThan(0);
+    // A disciplina permanece disponível mesmo sem conteúdo: não inventar cobertura.
+    expect(filterQuestions("analista", "Fluência em Dados")).toEqual([]);
+  });
   it("separa as áreas sem misturar disciplinas e respeita o cargo", () => {
     const general = filterQuestions("auditor", "todos", "gerais");
     const specific = filterQuestions("auditor", "todos", "especificos");
     expect(general.some((q) => q.subject === "Língua Portuguesa")).toBe(true);
-    expect(general.some((q) => q.subject === "Raciocínio Lógico")).toBe(true);
+    expect(general.some((q) => q.subject === "Raciocínio Lógico-Matemático e Estatística")).toBe(
+      true,
+    );
     expect(general.every((q) => subjectKnowledge(q.subject) === "gerais")).toBe(true);
     expect(specific.some((q) => q.subject === "Direito Tributário")).toBe(true);
-    expect(specific.some((q) => q.subject === "Contabilidade Geral")).toBe(true);
+    expect(specific.some((q) => q.subject === "Contabilidade Geral e Avançada")).toBe(true);
     expect(specific.some((q) => q.subject === "Auditoria")).toBe(true);
     expect(specific.every((q) => subjectKnowledge(q.subject) === "especificos")).toBe(true);
     expect(

@@ -311,18 +311,77 @@ export const questions: Question[] = [
   ...expandedQuestions,
 ];
 export type Knowledge = "gerais" | "especificos";
+// Edital nº 1/2026 – RFB, 18/12/2026, item 9.6.4 (páginas 21–22).
+export const questionNotice = {
+  title: "Edital nº 1/2026 – RFB, de 18/12/2026",
+  url: "https://conhecimento.fgv.br/sites/default/files/concursos/rfb_concuro_edital_2026_minuta_rev_mw_17_12_26-1-1_0.pdf",
+};
+const basicSubjects = [
+  "Língua Portuguesa",
+  "Língua Inglesa",
+  "Raciocínio Lógico-Matemático e Estatística",
+  "Direito Constitucional",
+  "Direito Administrativo",
+];
+export const noticeSubjects: Record<Role, Record<Knowledge, string[]>> = {
+  auditor: {
+    gerais: [
+      ...basicSubjects,
+      "Economia e Finanças Públicas",
+      "Administração Geral e Pública",
+      "Fluência em Dados",
+    ],
+    especificos: [
+      "Contabilidade Geral e Avançada",
+      "Auditoria",
+      "Direito Tributário",
+      "Direito Previdenciário",
+      "Legislação Tributária",
+      "Comércio Internacional",
+      "Legislação Aduaneira",
+    ],
+  },
+  analista: {
+    gerais: [
+      ...basicSubjects,
+      "Administração Geral e Pública e Finanças Públicas",
+      "Fluência em Dados",
+    ],
+    especificos: [
+      "Contabilidade Geral",
+      "Direito Tributário e Previdenciário",
+      "Legislação Tributária",
+      "Legislação Aduaneira",
+    ],
+  },
+};
+export function roleQuestionSubjects(role: Role, knowledge: Knowledge) {
+  return noticeSubjects[role][knowledge];
+}
+function questionSubject(subject: string, role: Role) {
+  if (subject === "Raciocínio Lógico") return "Raciocínio Lógico-Matemático e Estatística";
+  if (role === "analista" && subject === "Direito Tributário")
+    return "Direito Tributário e Previdenciário";
+  if (role === "auditor" && subject === "Contabilidade Geral")
+    return "Contabilidade Geral e Avançada";
+  return subject;
+}
 export function subjectKnowledge(subject: string): Knowledge {
-  return ["Direito Tributário", "Contabilidade Geral", "Auditoria"].includes(subject)
+  return [...noticeSubjects.auditor.especificos, ...noticeSubjects.analista.especificos].includes(
+    subject,
+  )
     ? "especificos"
     : "gerais";
 }
 export function filterQuestions(role: Role, subject = "todos", knowledge?: Knowledge) {
-  return questions.filter(
-    (q) =>
-      q.roles.includes(role) &&
-      (subject === "todos" || q.subject === subject) &&
-      (!knowledge || subjectKnowledge(q.subject) === knowledge),
-  );
+  return questions
+    .map((q) => ({ ...q, subject: questionSubject(q.subject, role) }))
+    .filter(
+      (q) =>
+        q.roles.includes(role) &&
+        (subject === "todos" || q.subject === questionSubject(subject, role)) &&
+        (!knowledge || subjectKnowledge(q.subject) === knowledge),
+    );
 }
 export function roleSubjects(role: Role) {
   return subjects.filter((s) => questions.some((q) => q.subject === s && q.roles.includes(role)));
