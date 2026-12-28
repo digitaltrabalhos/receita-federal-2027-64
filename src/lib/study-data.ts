@@ -1,5 +1,6 @@
 import { expandedQuestions } from "./question-expansion";
 import { noticeQuestions } from "./notice-questions";
+import { extraQuestions } from "./question-bank-extra";
 export type Role = "analista" | "auditor";
 export const roleNames: Record<Role, string> = {
   analista: "Analista-Tributário",
@@ -311,6 +312,7 @@ export const questions: Question[] = [
   },
   ...expandedQuestions,
   ...noticeQuestions,
+  ...extraQuestions,
 ];
 export type Knowledge = "gerais" | "especificos";
 // Edital nº 1/2026 – RFB, 18/12/2026, item 9.6.4 (páginas 21–22).
