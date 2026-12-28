@@ -2170,3 +2170,132 @@ input {
     padding: 11px 14px;
   }
 }
+
+
+/* Ajustes de experiência: seleção de tamanho do treino e cartões de questões. */
+.question-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid color-mix(in oklab, var(--learning-blue) 15%, var(--border));
+  box-shadow: 0 10px 28px oklch(0.22 0.04 255 / 0.05);
+}
+.question-filters .filter-field {
+  min-width: 0;
+}
+.quantity-field {
+  position: relative;
+}
+.quantity-field small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.session-progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 2px 13px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+.session-progress strong {
+  color: var(--learning-blue);
+  font-size: 14px;
+}
+.question-list {
+  gap: 20px;
+}
+.question-professional {
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--learning-blue);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--learning-blue-soft) 22%, var(--card)));
+  box-shadow: 0 12px 30px oklch(0.22 0.04 255 / 0.07);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.question-professional:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 17px 36px oklch(0.22 0.04 255 / 0.11);
+}
+.question-professional.especificos {
+  border-top-color: var(--gold);
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--learning-gold-soft) 30%, var(--card)));
+}
+.question-professional h2 {
+  margin-top: 19px;
+  font-size: 19px;
+  line-height: 1.65;
+  letter-spacing: -.25px;
+}
+.question-professional .answer-option {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  min-height: 56px;
+}
+.question-professional .answer-option:hover:not(:disabled) {
+  border-color: var(--learning-blue);
+  background: var(--learning-blue-soft);
+}
+.question-professional.especificos .answer-option:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--learning-gold-soft);
+}
+.question-professional .answer-option.correct {
+  border-color: var(--success);
+  background: var(--success-bg);
+}
+.question-professional .answer-option.incorrect {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+.question-professional .option-letter {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.question-professional .question-actions {
+  border-top: 1px solid var(--border);
+  padding-top: 17px;
+  margin-top: 19px;
+}
+.question-professional .question-actions .button {
+  border-radius: 10px;
+  min-height: 45px;
+  padding-inline: 19px;
+  box-shadow: 0 5px 13px oklch(0.25 0.07 255 / .12);
+}
+.question-professional .subject-badge {
+  border-radius: 20px;
+  padding: 6px 11px;
+  font-weight: 700;
+}
+.question-professional .answer-status {
+  margin-left: auto;
+  font-weight: 700;
+  letter-spacing: .1px;
+}
+.comment-body {
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--learning-blue-soft) 18%, var(--card)));
+}
+@media (max-width: 760px) {
+  .question-filters {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .session-progress {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .question-professional h2 {
+    font-size: 15px;
+  }
+}

@@ -30,6 +30,7 @@ export const Route = createFileRoute("/questoes")({
     modo: z.string().optional(),
     area: z.string().optional(),
     pagina: z.number().optional(),
+    quantidade: z.number().optional(),
   }),
   head: () =>
     metadata(
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/questoes")({
 });
 function Questions() {
   const { state, update, ready } = useStudy();
-  const { assunto, modo, area, pagina } = Route.useSearch();
+  const { assunto, modo, area, pagina, quantidade } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [choices, setChoices] = useState<Record<string, number>>({});
   const knowledge = area === "especificos" ? "especificos" : "gerais";
@@ -55,14 +56,16 @@ function Questions() {
         : all;
   const answered = all.filter((q) => state.answers[q.id] !== undefined);
   const correct = answered.filter((q) => state.answers[q.id] === q.answer).length;
+  const questionLimit = Math.max(1, Math.min(1000, quantidade ?? 10));
+  const sessionList = list.slice(0, questionLimit);
   const page = Math.max(
     1,
     Math.min(
-      Math.max(1, Math.ceil(list.length / 6)),
+      Math.max(1, Math.ceil(sessionList.length / 6)),
       Number.isFinite(pagina) ? Math.floor(pagina ?? 1) : 1,
     ),
   );
-  const shown = list.slice((page - 1) * 6, page * 6);
+  const shown = sessionList.slice((page - 1) * 6, page * 6);
   return (
     <main className="container inner-page questions-page">
       <section className="questions-intro">
@@ -213,6 +216,29 @@ function Questions() {
             </SelectContent>
           </Select>
         </div>
+        <div className="filter-field quantity-field">
+          <label id="quantity-label">Quantidade de questões</label>
+          <Select
+            value={String(questionLimit)}
+            onValueChange={(v) =>
+              navigate({
+                to: ".",
+                search: (prev) => ({ ...prev, quantidade: Number(v), pagina: undefined }),
+              })
+            }
+          >
+            <SelectTrigger aria-labelledby="quantity-label">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[5, 10, 15, 20, 30, 50].map((n) => (
+                <SelectItem key={n} value={String(n)}>{n} questões</SelectItem>
+              ))}
+              <SelectItem value="1000">Todas as questões</SelectItem>
+            </SelectContent>
+          </Select>
+          <small>Escolha o tamanho do seu treino.</small>
+        </div>
       </div>
       <p className="content-disclaimer">
         Disciplinas conforme o{" "}
@@ -224,9 +250,13 @@ function Questions() {
         cobertura integral de cada tópico do edital.
       </p>
       <PracticeGate
-        key={JSON.stringify([state.role, knowledge, subject, modo ?? "todas"])}
+        key={JSON.stringify([state.role, knowledge, subject, modo ?? "todas", questionLimit])}
         ready={ready}
       >
+        <div className="session-progress" aria-live="polite">
+          <span><strong>{Math.min((page - 1) * 6 + shown.length, sessionList.length)}</strong> de {sessionList.length} questões neste treino</span>
+          <span>{all.length} disponíveis neste filtro</span>
+        </div>
         <div className="question-list">
           {shown.map((q) => {
             const saved = state.answers[q.id];
@@ -334,7 +364,7 @@ function Questions() {
             );
           })}
         </div>
-        {!list.length && (
+        {!sessionList.length && (
           <div className="empty-state">
             <Target size={42} />
             <h2>
@@ -364,7 +394,7 @@ function Questions() {
             </button>
           </div>
         )}
-        {list.length > 6 && (
+        {sessionList.length > 6 && (
           <nav className="question-pagination" aria-label="Navegação entre questões">
             <button
               className="button button-outline"
@@ -380,7 +410,7 @@ function Questions() {
             <span>Continue no seu ritmo</span>
             <button
               className="button button-navy"
-              disabled={page * 6 >= list.length}
+              disabled={page * 6 >= sessionList.length}
               onClick={() => {
                 navigate({ to: ".", search: (prev) => ({ ...prev, pagina: page + 1 }) });
                 document.querySelector(".question-filters")?.scrollIntoView({ block: "start" });
