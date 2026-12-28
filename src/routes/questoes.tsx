@@ -58,6 +58,10 @@ function Questions() {
   const correct = answered.filter((q) => state.answers[q.id] === q.answer).length;
   const questionLimit = Math.max(1, Math.min(1000, quantidade ?? 10));
   const sessionList = list.slice(0, questionLimit);
+  const sessionAnswered = sessionList.filter((q) => state.answers[q.id] !== undefined).length;
+  const sessionProgress = sessionList.length
+    ? Math.round((sessionAnswered / sessionList.length) * 100)
+    : 0;
   const page = Math.max(
     1,
     Math.min(
@@ -253,10 +257,22 @@ function Questions() {
         key={JSON.stringify([state.role, knowledge, subject, modo ?? "todas", questionLimit])}
         ready={ready}
       >
-        <div className="session-progress" aria-live="polite">
-          <span><strong>{Math.min((page - 1) * 6 + shown.length, sessionList.length)}</strong> de {sessionList.length} questões neste treino</span>
-          <span>{all.length} disponíveis neste filtro</span>
-        </div>
+        <section className="session-progress-panel" aria-label="Progresso do treino">
+          <div className="session-progress-copy">
+            <span><strong>{sessionAnswered}</strong> de {sessionList.length} respondidas</span>
+            <span>{sessionProgress}% concluído · {all.length} disponíveis neste filtro</span>
+          </div>
+          <div
+            className="session-progress-track"
+            role="progressbar"
+            aria-label="Questões respondidas neste treino"
+            aria-valuemin={0}
+            aria-valuemax={sessionList.length}
+            aria-valuenow={sessionAnswered}
+          >
+            <span style={{ width: String(sessionProgress) + "%" }} />
+          </div>
+        </section>
         <div className="question-list">
           {shown.map((q) => {
             const saved = state.answers[q.id];
