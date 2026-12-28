@@ -1,4 +1,5 @@
 import { expandedQuestions } from "./question-expansion";
+import { noticeQuestions } from "./notice-questions";
 export type Role = "analista" | "auditor";
 export const roleNames: Record<Role, string> = {
   analista: "Analista-Tributário",
@@ -309,6 +310,7 @@ export const questions: Question[] = [
       "A NBC TA 240 atribui à administração e aos responsáveis pela governança a responsabilidade primária pela prevenção e detecção de fraude. O auditor tem responsabilidades próprias na obtenção de segurança razoável.",
   },
   ...expandedQuestions,
+  ...noticeQuestions,
 ];
 export type Knowledge = "gerais" | "especificos";
 // Edital nº 1/2026 – RFB, 18/12/2026, item 9.6.4 (páginas 21–22).
@@ -360,8 +362,13 @@ export function roleQuestionSubjects(role: Role, knowledge: Knowledge) {
 }
 function questionSubject(subject: string, role: Role) {
   if (subject === "Raciocínio Lógico") return "Raciocínio Lógico-Matemático e Estatística";
-  if (role === "analista" && subject === "Direito Tributário")
+  if (role === "analista" && ["Direito Tributário", "Direito Previdenciário"].includes(subject))
     return "Direito Tributário e Previdenciário";
+  if (
+    role === "analista" &&
+    ["Administração Geral e Pública", "Economia e Finanças Públicas"].includes(subject)
+  )
+    return "Administração Geral e Pública e Finanças Públicas";
   if (role === "auditor" && subject === "Contabilidade Geral")
     return "Contabilidade Geral e Avançada";
   return subject;

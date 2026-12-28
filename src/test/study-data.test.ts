@@ -66,8 +66,39 @@ describe("Conhecimentos gerais e específicos", () => {
       filterQuestions("analista", "Direito Tributário e Previdenciário").length,
     ).toBeGreaterThan(0);
     expect(filterQuestions("auditor", "Contabilidade Geral e Avançada").length).toBeGreaterThan(0);
-    // A disciplina permanece disponível mesmo sem conteúdo: não inventar cobertura.
-    expect(filterQuestions("analista", "Fluência em Dados")).toEqual([]);
+    expect(filterQuestions("analista", "Fluência em Dados").length).toBeGreaterThan(0);
+  });
+  it("oferece questões comentadas em toda disciplina dos dois cargos", () => {
+    for (const role of ["analista", "auditor"] as const) {
+      for (const area of ["gerais", "especificos"] as const) {
+        for (const subject of roleQuestionSubjects(role, area)) {
+          const available = filterQuestions(role, subject, area);
+          expect(available.length, `${role}: ${subject}`).toBeGreaterThanOrEqual(4);
+          expect(available.every((q) => q.subject === subject && q.explanation.length > 30)).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+  it("inclui previdência e administração na disciplina combinada do analista", () => {
+    expect(
+      filterQuestions("analista", "Direito Tributário e Previdenciário", "especificos").some(
+        (q) => q.id === "pv1",
+      ),
+    ).toBe(true);
+    const combined = filterQuestions(
+      "analista",
+      "Administração Geral e Pública e Finanças Públicas",
+      "gerais",
+    );
+    expect(combined.some((q) => q.id === "ag1")).toBe(true);
+    expect(combined.some((q) => q.id === "ef5")).toBe(true);
+    expect(
+      filterQuestions("auditor", "Administração Geral e Pública", "gerais").some(
+        (q) => q.id === "ef5",
+      ),
+    ).toBe(false);
   });
   it("separa as áreas sem misturar disciplinas e respeita o cargo", () => {
     const general = filterQuestions("auditor", "todos", "gerais");

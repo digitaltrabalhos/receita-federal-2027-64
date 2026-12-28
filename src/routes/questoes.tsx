@@ -220,8 +220,8 @@ function Questions() {
           {questionNotice.title}
         </a>
         . Conhecimentos gerais correspondem aos conhecimentos básicos do edital. Questões autorais
-        de prática, não questões oficiais. O banco está em ampliação e ainda não cobre todas as
-        disciplinas do edital.
+        de prática, não questões oficiais. Há exercícios em todas as disciplinas; isso não significa
+        cobertura integral de cada tópico do edital.
       </p>
       <PracticeGate
         key={JSON.stringify([state.role, knowledge, subject, modo ?? "todas"])}

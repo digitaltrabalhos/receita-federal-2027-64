@@ -1,4 +1,4 @@
 # Tarefas
-- [x] Exibir questões somente após o clique no botão e reiniciar ao trocar filtros ou cargo.
-- [x] Alinhar disciplinas da seção Questões ao Edital nº 1/2026 (RFB, 18/12/2026), com fonte oficial.
-- [x] Verificar abertura, filtros, comentários e testes.
+- [x] Acrescentar questões autorais comentadas em todas as disciplinas que estavam vazias.
+- [x] Preservar divisão por cargo/área, abertura por botão e respostas salvas.
+- [x] Testar cobertura de todas as disciplinas e verificar na página.
