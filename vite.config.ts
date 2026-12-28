@@ -9,9 +9,9 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-// Enable Nitro outside the Lovable preview environment too, so CI builds the Cloudflare Worker.
+// Build a standard Node.js server for Render instead of a Cloudflare Worker.
 export default defineConfig({
-  nitro: true,
+  nitro: { preset: "node-server" },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
